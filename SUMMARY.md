@@ -7,6 +7,7 @@
 * [System architecture overview](architecture/system-architecture-overview.md)
 * [Cross-repo dependency map](architecture/cross-repo-dependency-map.md)
 * [API Guide](architecture/api-guide.md)
+* [Consent Management (DPDPA)](architecture/consent-management.md)
 * [Integrations](architecture/integrations/README.md)
   * [ABDM - FHIR Developer Intro](architecture/integrations/abdm-fhir-developer-intro/README.md)
     * [AMRIT ↔ ABDM Integration](architecture/integrations/abdm-fhir-developer-intro/amrit-abdm-integration/README.md)

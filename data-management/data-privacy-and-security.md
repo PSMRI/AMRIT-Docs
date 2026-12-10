@@ -2,7 +2,7 @@
 
 ### Introduction
 
-Data privacy and security are foundational to maintaining the confidentiality, integrity, and availability of sensitive information in today's digital landscape. For organizations hosting AMRIT, implementing a robust security framework is essential to safeguard data from unauthorized access, breaches, and leaks. This document outlines key best practices and technologies that organizations should adopt to enhance data security and privacy when deploying AMRIT. These recommendations cover Virtual Private Network (VPN) usage, data replication, HTTPS implementation, Role-Based Access Control (RBAC), annual Vulnerability Assessment and Penetration Testing (VAPT), secure APIs, and server hardening with firewalls.
+Data privacy and security are foundational to maintaining the confidentiality, integrity, and availability of sensitive information in today's digital landscape. For organizations hosting AMRIT, implementing a robust security framework is essential to safeguard data from unauthorized access, breaches, and leaks. This document outlines key best practices and technologies that organizations should adopt to enhance data security and privacy when deploying AMRIT. These recommendations cover Virtual Private Network (VPN) usage, data replication, HTTPS implementation, Role-Based Access Control (RBAC), annual Vulnerability Assessment and Penetration Testing (VAPT), secure APIs, consent management under the DPDPA, and server hardening with firewalls.
 
 #### 1. VPN (Virtual Private Network)
 
@@ -60,6 +60,12 @@ AMRIT APIs follow industry-standard security practices, including secure tokens 
 Server and firewall hardening enhances system security by reducing vulnerabilities and preventing unauthorized access.
 
 AMRIT IT team performs regular server hardening, including disabling unnecessary ports and services, applying patches promptly, and using intrusion detection systems (IDS). Firewalls are configured based on the principle of least privilege, with logging enabled to detect suspicious activity.
+
+#### 7. Consent Management (DPDPA)
+
+AMRIT records patient consent under the Digital Personal Data Protection Act, 2023 (DPDPA) through a dedicated service, [Consent-API](https://github.com/PSMRI/Consent-API). It records the notice shown, the decision per purpose, OTP verification and proof of consent. Proof files and personal fields are encrypted at rest. Patients can change their preferences, withdraw consent and approve time-limited doctor access. Every change, and every read of a full consent or proof file, is written to a hash-chained audit log.
+
+For the full design, see [Consent Management (DPDPA)](../architecture/consent-management.md). For the endpoints, see the [Consent API Swagger](https://psmri.github.io/AMRIT-Docs/swagger/?spec=consent-api).
 
 #### Conclusion
 

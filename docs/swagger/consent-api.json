@@ -1,0 +1,5299 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "Consent-API",
+    "description": "AMRIT DPDPA consent manager. Every response uses the standard ApiResponse body.",
+    "version": "3.14.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:9090",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "JwtTokenHeader": []
+    },
+    {
+      "JwtTokenCookie": []
+    },
+    {
+      "SessionAuthorization": []
+    }
+  ],
+  "paths": {
+    "/consent/v1/sync/evidence/{evidenceId}": {
+      "put": {
+        "tags": [
+          "evidence-sync-controller"
+        ],
+        "summary": "Central: receive the file of a synced evidence row (checked against its SHA-256)",
+        "operationId": "receive",
+        "parameters": [
+          {
+            "name": "evidenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseEvidenceReceiveResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/admin/projects/{projectId}/notices/{context}/draft": {
+      "put": {
+        "tags": [
+          "admin-notice-controller"
+        ],
+        "summary": "A7: save the English draft (needs Idempotency-Key)",
+        "operationId": "saveDraft",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "context",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REGISTRATION",
+                "REVISIT"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/DraftRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMessageEntry"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/sync/mobile/saveAll": {
+      "post": {
+        "tags": [
+          "mobile-consent-sync-controller"
+        ],
+        "summary": "FLW mobile upsync: 1 to 100 consent, preference or withdrawal rows; one result per row (front-end API 20)",
+        "operationId": "saveAll",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MobileSyncRow"
+                    }
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMobileSyncRowResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/sync/mobile/getAll": {
+      "post": {
+        "tags": [
+          "mobile-consent-sync-controller"
+        ],
+        "summary": "FLW mobile downsync: consent changes between fromDate and toDate for the ASHA's patients, with current decisions and pending actions (front-end API 21)",
+        "operationId": "getAll",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/MobileGetAllRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMobilePatientConsents"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/sync/evidence/push": {
+      "post": {
+        "tags": [
+          "evidence-sync-controller"
+        ],
+        "summary": "Van: push pending evidence files to central (called by the MMU data sync)",
+        "operationId": "push",
+        "parameters": [
+          {
+            "name": "ServerAuthorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseEvidencePushResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/principals/{benRegId}/withdrawals": {
+      "post": {
+        "tags": [
+          "principal-consent-controller"
+        ],
+        "summary": "Withdraw purposes or ALL (front-end API 11; needs Idempotency-Key)",
+        "operationId": "withdraw",
+        "parameters": [
+          {
+            "name": "benRegId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/WithdrawalRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseWithdrawalResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/principals/{benRegId}/preferences": {
+      "post": {
+        "tags": [
+          "principal-consent-controller"
+        ],
+        "summary": "Change purposes to GRANT (with OTP) or DENY (front-end API 10; needs Idempotency-Key)",
+        "operationId": "changePreference",
+        "parameters": [
+          {
+            "name": "benRegId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/PreferenceRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePatientConsents"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/principals/pending-actions/batch": {
+      "post": {
+        "tags": [
+          "pending-action-batch-controller"
+        ],
+        "summary": "Pending actions of up to 100 patients (front-end API 15); optional projectId",
+        "operationId": "batch",
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "REGISTRATION",
+              "enum": [
+                "REGISTRATION",
+                "REVISIT"
+              ]
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PendingActionBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMapLongListPendingAction"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/otp/challenges": {
+      "post": {
+        "tags": [
+          "otp-controller"
+        ],
+        "summary": "Send an OTP (needs Idempotency-Key)",
+        "operationId": "send",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/OtpSendRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOtpChallengeView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/otp/challenges/{challengeId}/verify": {
+      "post": {
+        "tags": [
+          "otp-controller"
+        ],
+        "summary": "Verify an OTP",
+        "operationId": "verify",
+        "parameters": [
+          {
+            "name": "challengeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F-]{36}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/OtpVerifyRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOtpVerifyResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/evidence": {
+      "get": {
+        "tags": [
+          "evidence-controller"
+        ],
+        "summary": "List the proof files of a saved consent (no content)",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "consentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedUser"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListEvidenceView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "evidence-controller"
+        ],
+        "summary": "Upload a proof file (needs Idempotency-Key)",
+        "operationId": "upload",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "VOICE_CLIP",
+                "PATIENT_PHOTO",
+                "SIGNED_FORM_PHOTO",
+                "WITNESS",
+                "WORKER_CONFIRMATION",
+                "OTP",
+                "GUARDIAN_WITNESS",
+                "DECLARATION"
+              ]
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "durationSec",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseEvidenceUploadResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/consents": {
+      "post": {
+        "tags": [
+          "consent-controller"
+        ],
+        "summary": "Save a consent decision (needs Idempotency-Key)",
+        "operationId": "save",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/SaveConsentRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSaveConsentResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/admin/projects/{projectId}/notices/{context}/publish": {
+      "post": {
+        "tags": [
+          "admin-notice-controller"
+        ],
+        "summary": "A8: publish the draft, translated into the requested languages (needs Idempotency-Key)",
+        "operationId": "publish",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "context",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REGISTRATION",
+                "REVISIT"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/PublishRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMessageEntry"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/admin/legacy/batches": {
+      "post": {
+        "tags": [
+          "legacy-consent-controller"
+        ],
+        "summary": "A9: check the rows of a legacy consent file and store the batch (needs Idempotency-Key)",
+        "operationId": "check",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/LegacyCheckRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLegacyBatchView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/admin/legacy/batches/{batchId}/import": {
+      "post": {
+        "tags": [
+          "legacy-consent-controller"
+        ],
+        "summary": "A10: import the valid rows of a checked batch, once (needs Idempotency-Key)",
+        "operationId": "importBatch",
+        "parameters": [
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthenticatedUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseLegacyBatchView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/access-grants": {
+      "post": {
+        "tags": [
+          "access-grant-controller"
+        ],
+        "summary": "Doctor requests time-limited access to a patient (needs Idempotency-Key)",
+        "operationId": "request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/AccessRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccessGrantView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/access-grants/{grantId}/revoke": {
+      "post": {
+        "tags": [
+          "access-grant-controller"
+        ],
+        "summary": "Cancel a pending or active grant (front-end API 14; needs Idempotency-Key)",
+        "operationId": "revoke",
+        "parameters": [
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object"
+                    }
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccessGrantView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/access-grants/{grantId}/approve": {
+      "post": {
+        "tags": [
+          "access-grant-controller"
+        ],
+        "summary": "Approve a pending grant by OTP (front-end API 13; needs Idempotency-Key)",
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "$ref": "#/components/schemas/ApproveRequest"
+                  },
+                  "user": {
+                    "$ref": "#/components/schemas/AuthenticatedUser"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAccessGrantView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "tags": [
+          "version-controller"
+        ],
+        "summary": "Running build",
+        "description": "Public. Version, build time, branch and commit.",
+        "operationId": "version",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBuildInfo"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health-controller"
+        ],
+        "summary": "Service and dependency health",
+        "description": "Public. 200 when the database and cache are up; 503 naming the failed component.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseHealthStatus"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/consent/v1/purposes": {
+      "get": {
+        "tags": [
+          "purpose-controller"
+        ],
+        "summary": "Every active purpose (latest version of each), mandatory first (front-end API 22)",
+        "operationId": "purposes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListNoticePurposeView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/principals/{benRegId}/pending-actions": {
+      "get": {
+        "tags": [
+          "principal-consent-controller"
+        ],
+        "summary": "Consent actions still needed for a patient (front-end API 9)",
+        "operationId": "pendingActions",
+        "parameters": [
+          {
+            "name": "benRegId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "REGISTRATION",
+              "enum": [
+                "REGISTRATION",
+                "REVISIT"
+              ]
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPendingAction"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/principals/{benRegId}/consents": {
+      "get": {
+        "tags": [
+          "principal-consent-controller"
+        ],
+        "summary": "Patient's current consents and history (front-end API 8)",
+        "operationId": "consents",
+        "parameters": [
+          {
+            "name": "benRegId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePatientConsents"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/principals/{benRegId}/access-grants": {
+      "get": {
+        "tags": [
+          "access-grant-controller"
+        ],
+        "summary": "Patient's access grants, optionally by status (front-end API 12)",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "benRegId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAccessGrantView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/notices/active": {
+      "get": {
+        "tags": [
+          "notice-controller"
+        ],
+        "summary": "Active notice for a context and language (the project's own when published)",
+        "operationId": "active",
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REGISTRATION",
+                "REVISIT"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z]{2,3}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "description": "Project; its own notice in that language if published, else central",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseActiveNotice"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/notices/active/languages": {
+      "get": {
+        "tags": [
+          "notice-controller"
+        ],
+        "summary": "Languages the active notice is published in (central plus the project's own)",
+        "operationId": "languages",
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REGISTRATION",
+                "REVISIT"
+              ]
+            }
+          },
+          {
+            "name": "projectId",
+            "in": "query",
+            "description": "Project; adds the languages of its own published notice",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListNoticeLanguage"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/evidence/{evidenceId}/content": {
+      "get": {
+        "tags": [
+          "evidence-controller"
+        ],
+        "summary": "Play (inline) or download a proof file of a saved consent; every call is audited",
+        "operationId": "content",
+        "parameters": [
+          {
+            "name": "evidenceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedUser"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "byte"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/consents/{consentId}": {
+      "get": {
+        "tags": [
+          "consent-controller"
+        ],
+        "summary": "One consent in full by its consent id: patient, notice, purposes, guardian, proofs, SMS",
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "consentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AuthenticatedUser"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConsentDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/consent/v1/admin/projects/{projectId}/notices": {
+      "get": {
+        "tags": [
+          "admin-notice-controller"
+        ],
+        "summary": "A6: a project's consent messages, one entry per context and language",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMessageEntry"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, access denied or no consent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in or session expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiResponseEvidenceReceiveResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EvidenceReceiveResult"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorBody": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "purposeCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "details": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDetail"
+            }
+          }
+        }
+      },
+      "EvidenceReceiveResult": {
+        "type": "object",
+        "properties": {
+          "evidenceId": {
+            "type": "string"
+          },
+          "alreadyReceived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FieldErrorDetail": {
+        "required": [
+          "field",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftRequest": {
+        "required": [
+          "body",
+          "languageCode"
+        ],
+        "type": "object",
+        "properties": {
+          "languageCode": {
+            "pattern": "^en$",
+            "type": "string"
+          },
+          "body": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "dataItems": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "retention": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "recipients": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "withdrawalInfo": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "grievanceInfo": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "declaration": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "representativeDeclaration": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "grievance": {
+            "$ref": "#/components/schemas/GrievanceInput"
+          },
+          "purposeCodes": {
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GrievanceInput": {
+        "type": "object",
+        "properties": {
+          "officerName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "address": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "officeHours": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "AuthenticatedUser": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "clientType": {
+            "type": "string",
+            "enum": [
+              "WEB",
+              "MOBILE"
+            ]
+          }
+        }
+      },
+      "ApiResponseMessageEntry": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MessageEntry"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "DraftView": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "dataItems": {
+            "type": "string"
+          },
+          "retention": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "string"
+          },
+          "withdrawalInfo": {
+            "type": "string"
+          },
+          "grievanceInfo": {
+            "type": "string"
+          },
+          "declaration": {
+            "type": "string"
+          },
+          "representativeDeclaration": {
+            "type": "string"
+          },
+          "grievance": {
+            "$ref": "#/components/schemas/GrievanceContact"
+          },
+          "savedBy": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purposeCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GrievanceContact": {
+        "type": "object",
+        "properties": {
+          "officerName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "officeHours": {
+            "type": "string"
+          }
+        }
+      },
+      "MessageEntry": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "REGISTRATION",
+              "REVISIT"
+            ]
+          },
+          "languageCode": {
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/DraftView"
+          },
+          "published": {
+            "$ref": "#/components/schemas/PublishedView"
+          }
+        }
+      },
+      "PublishedView": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "dataItems": {
+            "type": "string"
+          },
+          "retention": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "string"
+          },
+          "withdrawalInfo": {
+            "type": "string"
+          },
+          "grievanceInfo": {
+            "type": "string"
+          },
+          "declaration": {
+            "type": "string"
+          },
+          "representativeDeclaration": {
+            "type": "string"
+          },
+          "grievance": {
+            "$ref": "#/components/schemas/GrievanceContact"
+          },
+          "noticeVersionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedBy": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "machineTranslated": {
+            "type": "boolean"
+          },
+          "sourceVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "material": {
+            "type": "boolean"
+          },
+          "purposeCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DecisionItem": {
+        "required": [
+          "decision",
+          "purposeCode"
+        ],
+        "type": "object",
+        "properties": {
+          "purposeCode": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANT",
+              "DENY"
+            ]
+          }
+        }
+      },
+      "DeclarationInput": {
+        "required": [
+          "languageCode",
+          "noticeVersionId",
+          "text",
+          "wording"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "languageCode": {
+            "pattern": "^[a-z]{2,3}$",
+            "type": "string"
+          },
+          "noticeVersionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "wording": {
+            "type": "string",
+            "enum": [
+              "PATIENT",
+              "REPRESENTATIVE"
+            ]
+          }
+        }
+      },
+      "GuardianInfo": {
+        "required": [
+          "guardianType",
+          "name",
+          "relationship",
+          "verification"
+        ],
+        "type": "object",
+        "properties": {
+          "guardianType": {
+            "type": "string",
+            "enum": [
+              "PARENT",
+              "DISABILITY_GUARDIAN"
+            ]
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[\\p{L}\\p{M} .'-]{1,100}$",
+            "type": "string"
+          },
+          "relationship": {
+            "maxLength": 50,
+            "minLength": 0,
+            "pattern": "^[\\p{L}\\p{M} .'-]{1,100}$",
+            "type": "string"
+          },
+          "phone": {
+            "pattern": "^[6-9][0-9]{9}$",
+            "type": "string"
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "OTP",
+              "ID_SIGHTED",
+              "UNVERIFIED"
+            ]
+          },
+          "otpChallengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "witnessName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[\\p{L}\\p{M} .'-]{1,100}$",
+            "type": "string"
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "MobileSyncRow": {
+        "required": [
+          "localId",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "localId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CONSENT",
+              "PREFERENCE",
+              "WITHDRAWAL"
+            ]
+          },
+          "beneficiaryRegId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/SaveConsentRequest"
+          },
+          "preference": {
+            "$ref": "#/components/schemas/PreferenceRequest"
+          },
+          "withdrawal": {
+            "$ref": "#/components/schemas/WithdrawalRequest"
+          }
+        }
+      },
+      "NotifyInput": {
+        "required": [
+          "channel",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SMS"
+            ]
+          },
+          "phone": {
+            "pattern": "^[6-9][0-9]{9}$",
+            "type": "string"
+          }
+        }
+      },
+      "PreferenceRequest": {
+        "required": [
+          "decision",
+          "purposeCodes",
+          "versions"
+        ],
+        "type": "object",
+        "properties": {
+          "purposeCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANT",
+              "DENY"
+            ]
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "otpChallengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceId": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "providerServiceMapId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceLine": {
+            "maxLength": 30,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "writeOnly": true
+          }
+        }
+      },
+      "Proof": {
+        "type": "object",
+        "properties": {
+          "workerConfirmed": {
+            "type": "boolean"
+          },
+          "witnessName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[\\p{L}\\p{M} .'-]{1,100}$",
+            "type": "string"
+          },
+          "witnessRelationship": {
+            "maxLength": 50,
+            "minLength": 0,
+            "pattern": "^[\\p{L}\\p{M} .'-]{1,100}$",
+            "type": "string"
+          },
+          "otpChallengeId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SaveConsentRequest": {
+        "required": [
+          "beneficiaryRegId",
+          "capturedAt",
+          "channel",
+          "consentingParty",
+          "decisions",
+          "deviceId",
+          "eventType",
+          "languageCode",
+          "noticeVersionId",
+          "textHash"
+        ],
+        "type": "object",
+        "properties": {
+          "notify": {
+            "$ref": "#/components/schemas/NotifyInput"
+          },
+          "beneficiaryRegId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "UPDATE",
+              "RENEWAL",
+              "WITHDRAWAL",
+              "LEGACY"
+            ]
+          },
+          "consentingParty": {
+            "type": "string",
+            "enum": [
+              "SELF",
+              "GUARDIAN"
+            ]
+          },
+          "noticeVersionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "languageCode": {
+            "pattern": "^[a-z]{2,3}$",
+            "type": "string"
+          },
+          "textHash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "FACILITY",
+              "PREFERENCE_CENTRE"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "SELF_READ",
+              "READ_ALOUD",
+              "VOICE_CLIP",
+              "WITNESSED",
+              "SIGNATURE_PHOTO",
+              "OTP",
+              "PAPER"
+            ]
+          },
+          "capturedBy": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "providerServiceMapId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "servicePointId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceLine": {
+            "maxLength": 30,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "deviceId": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecisionItem"
+            }
+          },
+          "evidenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "proof": {
+            "$ref": "#/components/schemas/Proof"
+          },
+          "guardian": {
+            "$ref": "#/components/schemas/GuardianInfo"
+          },
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "configVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "declaration": {
+            "$ref": "#/components/schemas/DeclarationInput"
+          }
+        }
+      },
+      "WithdrawalRequest": {
+        "required": [
+          "purposeCodes",
+          "versions"
+        ],
+        "type": "object",
+        "properties": {
+          "purposeCodes": {
+            "type": "object"
+          },
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "deviceId": {
+            "maxLength": 100,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "providerServiceMapId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceLine": {
+            "maxLength": 30,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 50,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "remarks": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "writeOnly": true
+          }
+        }
+      },
+      "ApiResponseListMobileSyncRowResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobileSyncRowResult"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "MobileSyncRowResult": {
+        "type": "object",
+        "properties": {
+          "localId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SAVED",
+              "DUPLICATE",
+              "REJECTED"
+            ]
+          },
+          "consentId": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "purposeCode": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldErrorDetail"
+            }
+          }
+        }
+      },
+      "MobileGetAllRequest": {
+        "required": [
+          "fromDate",
+          "toDate"
+        ],
+        "type": "object",
+        "properties": {
+          "ashaId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseListMobilePatientConsents": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MobilePatientConsents"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentEventView": {
+        "type": "object",
+        "properties": {
+          "consentId": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "UPDATE",
+              "RENEWAL",
+              "WITHDRAWAL",
+              "LEGACY"
+            ]
+          },
+          "consentingParty": {
+            "type": "string",
+            "enum": [
+              "SELF",
+              "GUARDIAN"
+            ]
+          },
+          "noticeVersionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "languageCode": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "SELF_READ",
+              "READ_ALOUD",
+              "VOICE_CLIP",
+              "WITNESSED",
+              "SIGNATURE_PHOTO",
+              "OTP",
+              "PAPER"
+            ]
+          },
+          "capturedBy": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceLine": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "syncStatus": {
+            "type": "string",
+            "enum": [
+              "SYNCED",
+              "NOT_SYNCED"
+            ]
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurposeOutcome"
+            }
+          },
+          "withdrawalReason": {
+            "type": "string"
+          },
+          "withdrawalRemarks": {
+            "type": "string"
+          }
+        }
+      },
+      "CurrentDecisionView": {
+        "type": "object",
+        "properties": {
+          "purposeCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isMandatory": {
+            "type": "boolean"
+          },
+          "isWithdrawable": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "DENIED",
+              "WITHDRAWN",
+              "EXPIRED",
+              "RECONSENT_REQUIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MobilePatientConsents": {
+        "type": "object",
+        "properties": {
+          "beneficiaryRegId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrentDecisionView"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentEventView"
+            }
+          },
+          "pendingActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingAction"
+            }
+          }
+        }
+      },
+      "PendingAction": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "CONSENT_MISSING",
+              "LEGACY",
+              "RECONSENT_REQUIRED",
+              "GUARDIAN_TO_SELF"
+            ]
+          },
+          "purposeCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dueSince": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PurposeOutcome": {
+        "type": "object",
+        "properties": {
+          "purposeCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "DENIED",
+              "WITHDRAWN",
+              "EXPIRED",
+              "RECONSENT_REQUIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseEvidencePushResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EvidencePushResult"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "EvidencePushResult": {
+        "type": "object",
+        "properties": {
+          "pushed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseWithdrawalResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/WithdrawalResult"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "WithdrawalResult": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrentDecisionView"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentEventView"
+            }
+          },
+          "notWithdrawn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiResponsePatientConsents": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PatientConsents"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "PatientConsents": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrentDecisionView"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentEventView"
+            }
+          }
+        }
+      },
+      "PendingActionBatchRequest": {
+        "required": [
+          "beneficiaryRegIds"
+        ],
+        "type": "object",
+        "properties": {
+          "beneficiaryRegIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "ApiResponseMapLongListPendingAction": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PendingAction"
+              }
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "OtpSendRequest": {
+        "required": [
+          "phone",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "CONSENT",
+              "GUARDIAN",
+              "ACCESS_GRANT"
+            ]
+          },
+          "phone": {
+            "pattern": "^[6-9][0-9]{9}$",
+            "type": "string"
+          },
+          "refId": {
+            "maxLength": 64,
+            "minLength": 0,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOtpChallengeView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OtpChallengeView"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "OtpChallengeView": {
+        "type": "object",
+        "properties": {
+          "challengeId": {
+            "type": "string"
+          },
+          "maskedPhone": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OtpVerifyRequest": {
+        "required": [
+          "otp"
+        ],
+        "type": "object",
+        "properties": {
+          "otp": {
+            "pattern": "^[0-9]{6}$",
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOtpVerifyResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OtpVerifyResult"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "OtpVerifyResult": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseEvidenceUploadResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/EvidenceUploadResult"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "EvidenceUploadResult": {
+        "type": "object",
+        "properties": {
+          "evidenceId": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseSaveConsentResult": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SaveConsentResult"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "SENT",
+              "QUEUED",
+              "FAILED",
+              "NOT_REQUESTED"
+            ]
+          },
+          "maskedPhone": {
+            "type": "string"
+          }
+        }
+      },
+      "PurposeResult": {
+        "type": "object",
+        "properties": {
+          "purposeCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "DENIED",
+              "WITHDRAWN",
+              "EXPIRED",
+              "RECONSENT_REQUIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SaveConsentResult": {
+        "type": "object",
+        "properties": {
+          "consentId": {
+            "type": "string"
+          },
+          "syncStatus": {
+            "type": "string",
+            "enum": [
+              "SYNCED",
+              "NOT_SYNCED"
+            ]
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurposeResult"
+            }
+          },
+          "notification": {
+            "$ref": "#/components/schemas/NotificationResult"
+          }
+        }
+      },
+      "PublishRequest": {
+        "type": "object",
+        "properties": {
+          "requireReconsent": {
+            "type": "boolean"
+          },
+          "translateTo": {
+            "maxItems": 23,
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LegacyCheckRequest": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceProviderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fileName": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          },
+          "rows": {
+            "maxItems": 5000,
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegacyRowInput"
+            }
+          }
+        }
+      },
+      "LegacyRowInput": {
+        "required": [
+          "rowNo"
+        ],
+        "type": "object",
+        "properties": {
+          "rowNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "beneficiaryId": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "beneficiaryRegId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "consentDate": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "purposesGranted": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          },
+          "languageCode": {
+            "maxLength": 10,
+            "minLength": 0,
+            "type": "string"
+          },
+          "mode": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "representativeName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "representativeRelationship": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string"
+          },
+          "remarks": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseLegacyBatchView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LegacyBatchView"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "LegacyBatchView": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "uploadedBy": {
+            "type": "string"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CHECKED",
+              "IMPORTED"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "valid": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "imported": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegacyRowView"
+            }
+          }
+        }
+      },
+      "LegacyRowView": {
+        "type": "object",
+        "properties": {
+          "rowNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "beneficiaryId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "VALID",
+              "ERROR",
+              "IMPORTED",
+              "SKIPPED"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AccessRequest": {
+        "required": [
+          "beneficiaryRegId",
+          "days",
+          "purposeCodes",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "beneficiaryRegId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "purposeCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "pattern": "^[\\p{L}\\p{M}\\p{N} .,'()/:;-]{1,255}$",
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AccessGrantView": {
+        "type": "object",
+        "properties": {
+          "grantId": {
+            "type": "string"
+          },
+          "beneficiaryRegId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "grantee": {
+            "$ref": "#/components/schemas/GranteeView"
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CONSENTED",
+              "BREAK_GLASS"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "REVOKED",
+              "EXPIRED"
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokeReason": {
+            "type": "string",
+            "enum": [
+              "PATIENT_REQUEST",
+              "WITHDRAWAL"
+            ]
+          }
+        }
+      },
+      "ApiResponseAccessGrantView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AccessGrantView"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "GranteeView": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApproveRequest": {
+        "required": [
+          "otpChallengeId"
+        ],
+        "type": "object",
+        "properties": {
+          "otpChallengeId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ApiResponseBuildInfo": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BuildInfo"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "BuildInfo": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "buildTimestamp": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "commitHash": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseHealthStatus": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/HealthStatus"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ComponentStatus": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthStatus": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "components": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ComponentStatus"
+            }
+          }
+        }
+      },
+      "ApiResponseListNoticePurposeView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticePurposeView"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "NoticePurposeView": {
+        "type": "object",
+        "properties": {
+          "purposeCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isMandatory": {
+            "type": "boolean"
+          },
+          "isWithdrawable": {
+            "type": "boolean"
+          },
+          "validityDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseListPendingAction": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingAction"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListAccessGrantView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessGrantView"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ActiveNotice": {
+        "type": "object",
+        "properties": {
+          "noticeVersionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "languageCode": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "textHash": {
+            "type": "string"
+          },
+          "audioUrl": {
+            "type": "string"
+          },
+          "dataItems": {
+            "type": "string"
+          },
+          "retention": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "string"
+          },
+          "withdrawalInfo": {
+            "type": "string"
+          },
+          "grievanceInfo": {
+            "type": "string"
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticePurposeView"
+            }
+          },
+          "declaration": {
+            "type": "string"
+          },
+          "representativeDeclaration": {
+            "type": "string"
+          },
+          "grievance": {
+            "$ref": "#/components/schemas/GrievanceContact"
+          }
+        }
+      },
+      "ApiResponseActiveNotice": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ActiveNotice"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListNoticeLanguage": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoticeLanguage"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "NoticeLanguage": {
+        "type": "object",
+        "properties": {
+          "languageCode": {
+            "type": "string"
+          },
+          "languageName": {
+            "type": "string"
+          },
+          "hasAudio": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiResponseListEvidenceView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceView"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "EvidenceView": {
+        "type": "object",
+        "properties": {
+          "evidenceId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "VOICE_CLIP",
+              "PATIENT_PHOTO",
+              "SIGNED_FORM_PHOTO",
+              "WITNESS",
+              "WORKER_CONFIRMATION",
+              "OTP",
+              "GUARDIAN_WITNESS",
+              "DECLARATION"
+            ]
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "durationSec": {
+            "type": "number"
+          },
+          "uploadedBy": {
+            "type": "string"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseConsentDetail": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ConsentDetail"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "Capture": {
+        "type": "object",
+        "properties": {
+          "capturedBy": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "serverReceivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "captureTimeFlagged": {
+            "type": "boolean"
+          },
+          "providerServiceMapId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "facilityId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "servicePointId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceLine": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "callId": {
+            "type": "string"
+          },
+          "syncStatus": {
+            "type": "string",
+            "enum": [
+              "SYNCED",
+              "NOT_SYNCED"
+            ]
+          }
+        }
+      },
+      "ConsentDetail": {
+        "type": "object",
+        "properties": {
+          "consentId": {
+            "type": "string"
+          },
+          "beneficiaryRegId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "UPDATE",
+              "RENEWAL",
+              "WITHDRAWAL",
+              "LEGACY"
+            ]
+          },
+          "consentingParty": {
+            "type": "string",
+            "enum": [
+              "SELF",
+              "GUARDIAN"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "FACILITY",
+              "PREFERENCE_CENTRE"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "SELF_READ",
+              "READ_ALOUD",
+              "VOICE_CLIP",
+              "WITNESSED",
+              "SIGNATURE_PHOTO",
+              "OTP",
+              "PAPER"
+            ]
+          },
+          "languageCode": {
+            "type": "string"
+          },
+          "textHash": {
+            "type": "string"
+          },
+          "capture": {
+            "$ref": "#/components/schemas/Capture"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/NoticeShown"
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurposeDecision"
+            }
+          },
+          "guardian": {
+            "$ref": "#/components/schemas/Guardian"
+          },
+          "proofs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Proof"
+            }
+          },
+          "notification": {
+            "$ref": "#/components/schemas/NotificationResult"
+          },
+          "withdrawal": {
+            "$ref": "#/components/schemas/Withdrawal"
+          }
+        }
+      },
+      "Guardian": {
+        "type": "object",
+        "properties": {
+          "guardianType": {
+            "type": "string",
+            "enum": [
+              "PARENT",
+              "DISABILITY_GUARDIAN"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "maskedPhone": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "verificationMethod": {
+            "type": "string",
+            "enum": [
+              "OTP",
+              "ID_SIGHTED",
+              "UNVERIFIED"
+            ]
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "followUpRequired": {
+            "type": "boolean"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NoticeShown": {
+        "type": "object",
+        "properties": {
+          "noticeVersionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "noticeCode": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "REGISTRATION",
+              "REVISIT"
+            ]
+          },
+          "projectId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "languageName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "dataItems": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "string"
+          },
+          "retention": {
+            "type": "string"
+          },
+          "withdrawalInfo": {
+            "type": "string"
+          },
+          "grievanceInfo": {
+            "type": "string"
+          }
+        }
+      },
+      "PurposeDecision": {
+        "type": "object",
+        "properties": {
+          "purposeCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "legalBasis": {
+            "type": "string"
+          },
+          "isMandatory": {
+            "type": "boolean"
+          },
+          "isWithdrawable": {
+            "type": "boolean"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANT",
+              "DENY"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "DENIED",
+              "WITHDRAWN",
+              "EXPIRED",
+              "RECONSENT_REQUIRED",
+              "SUPERSEDED"
+            ]
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Withdrawal": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "remarks": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListMessageEntry": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageEntry"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "Stable machine-readable error code; additive only, never renamed or reused.",
+        "enum": [
+          "VALIDATION_FAILED",
+          "MALFORMED_REQUEST",
+          "UNAUTHENTICATED",
+          "SESSION_EXPIRED",
+          "ACCESS_DENIED",
+          "ORIGIN_NOT_ALLOWED",
+          "CONSENT_NOT_FOUND",
+          "CONSENT_DENIED",
+          "CONSENT_WITHDRAWN",
+          "CONSENT_EXPIRED",
+          "RECONSENT_REQUIRED",
+          "GUARDIAN_REQUIRED",
+          "NOT_FOUND",
+          "METHOD_NOT_ALLOWED",
+          "STALE_VERSION",
+          "STATE_CONFLICT",
+          "PAYLOAD_TOO_LARGE",
+          "UNSUPPORTED_MEDIA_TYPE",
+          "BUSINESS_RULE_VIOLATION",
+          "RATE_LIMITED",
+          "INTERNAL_ERROR",
+          "DEPENDENCY_UNAVAILABLE",
+          "OTP_EXPIRED",
+          "OTP_INVALID",
+          "EVIDENCE_HASH_MISMATCH",
+          "PURPOSE_NOT_WITHDRAWABLE"
+        ]
+      },
+      "ApiResponse": {
+        "required": [
+          "success",
+          "statusCode",
+          "message",
+          "timestamp",
+          "traceId"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "statusCode": {
+            "type": "integer",
+            "description": "Always equals the HTTP status.",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "Same value as the X-Trace-Id header."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "JwtTokenHeader": {
+        "type": "apiKey",
+        "name": "JwtToken",
+        "in": "header"
+      },
+      "JwtTokenCookie": {
+        "type": "apiKey",
+        "name": "Jwttoken",
+        "in": "cookie"
+      },
+      "SessionAuthorization": {
+        "type": "apiKey",
+        "name": "Authorization",
+        "in": "header"
+      }
+    }
+  }
+}
