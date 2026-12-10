@@ -5,6 +5,7 @@ Welcome to the AMRIT API Guide. This page provides an overview of the various AP
 * [Admin API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=admin-api)
 * [Beneficiaryid Generation API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=beneficiaryid-generation-api)
 * [Common API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=common-api)
+* [Consent API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=consent-api): DPDPA consent manager (see [Consent Management](consent-management.md))
 * [Ecd API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=ecd-api)
 * [FHIR API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=fhir-api)
 * [FLW API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=flw-api)

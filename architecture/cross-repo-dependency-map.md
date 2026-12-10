@@ -37,6 +37,7 @@ These are documented in the AMRIT platform inventory, but they are not one-to-on
 | FHIR-API | 8093 | ABDM / FHIR integration service |
 | Identity-API | 8094 | Identity and beneficiary management service |
 | Identity-1097-API | 8095 | Identity service instance for the 1097 profile |
+| Consent-API | 8100 | DPDPA consent manager, shared by all AMRIT service lines; admin APIs go through Common-API. See [Consent Management](consent-management.md) |
 
 ## Reading the map
 
@@ -50,4 +51,5 @@ Use the table above as a fast dependency checklist when you are wiring a fronten
 
 * [System architecture overview](system-architecture-overview.md)
 * [API Guide](api-guide.md)
+* [Consent Management (DPDPA)](consent-management.md)
 * [Codebase structure](../developer-guide/codebase-structure.md)
