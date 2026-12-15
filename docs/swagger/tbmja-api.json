@@ -1,0 +1,2833 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "TBMJA API",
+    "description": "A microservice for the TBMJA Clinical Specialist web module in the AMRIT ecosystem.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://amritwprdev.piramalswasthya.org",
+      "description": "Dev"
+    },
+    {
+      "url": "https://uatamrit.piramalswasthya.org",
+      "description": "UAT"
+    },
+    {
+      "url": "https://amritdemo.piramalswasthya.org",
+      "description": "Demo"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Clinical Assessment X-ray Annotations",
+      "description": "Versions of the doctor's markings on an X-ray"
+    },
+    {
+      "name": "Health Check",
+      "description": "Status of MySQL and Redis"
+    },
+    {
+      "name": "Clinical Assessment Dashboard",
+      "description": "Clinical assessment indicators of the doctor's camps"
+    },
+    {
+      "name": "Clinical Assessment",
+      "description": "Clinical Specialist case listing and assessment"
+    }
+  ],
+  "paths": {
+    "/clinicalAssessment/list": {
+      "post": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "One page of the doctor's case cards",
+        "description": "Pending (Initial / Re-review) or Completed, with camp filter, search and sort. 400 for an invalid request, 403 if vanID is not linked.",
+        "operationId": "list",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCaseListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/dashboard": {
+      "post": {
+        "tags": [
+          "Clinical Assessment Dashboard"
+        ],
+        "summary": "Clinical assessment indicators",
+        "description": "Indicators 1-4 and 6-8 of PRD 1 for a period, the doctor's camps (or one camp) and an optional village, with sex / age / pregnancy breakdowns. 400 for missing or reversed dates, 403 if vanID is not linked to the doctor.",
+        "operationId": "dashboard",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDashboardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/review": {
+      "post": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Review button: take the case for review",
+        "description": "Locks the case for the caller until they submit or the lock times out (no Review or draft save for the configured time). Clicking again refreshes the lock. 409 if another doctor holds it or the case is completed.",
+        "operationId": "review",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCaseDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/assessment/submit": {
+      "post": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Submit the assessment",
+        "description": "Checks the form (400 with every problem), saves it as the next visit, moves the case to Completed or Pending Re-review, sends retest requests to the camp and ends the review. Only the doctor holding the review (409 otherwise).",
+        "operationId": "submit",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSubmitResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/assessment/draft": {
+      "post": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Save the assessment form as a draft",
+        "description": "Partly filled forms are fine. Only the doctor holding the review (409 otherwise). Restarts the review time-out; the case status does not change.",
+        "operationId": "saveDraft",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCaseDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "tags": [
+          "version-controller"
+        ],
+        "summary": "Get version information",
+        "operationId": "versionInformation",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health Check"
+        ],
+        "summary": "Check infrastructure health",
+        "description": "200 when all services are UP, else 503",
+        "operationId": "checkHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/dashboard/villages": {
+      "get": {
+        "tags": [
+          "Clinical Assessment Dashboard"
+        ],
+        "summary": "Villages for the dashboard filter",
+        "description": "Villages of the people listed in the doctor's camps, or in one camp with vanID. 403 if vanID is not linked to the doctor.",
+        "operationId": "villages",
+        "parameters": [
+          {
+            "name": "vanID",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListVillageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/counts": {
+      "get": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Tab counts of the doctor's cases",
+        "description": "All linked camps, or one camp with vanID. aiInvalidCxr=true counts the AI-invalid tab, false the tab of the other rules, none all cases. 403 if vanID is not linked to the doctor.",
+        "operationId": "counts",
+        "parameters": [
+          {
+            "name": "vanID",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "aiInvalidCxr",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCaseCountsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}": {
+      "get": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Case screen header",
+        "description": "Case card (status, reasons, indicators, who reviews it and until when) and the current draft. View only. 404 if the case is not in the doctor's camps.",
+        "operationId": "caseDetails",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCaseDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/documents/{documentID}": {
+      "get": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Short-lived link to a test document of a case",
+        "description": "X-ray image, CAD report or NAAT report, by the documentID from the beneficiary details. The link works for 5 minutes. 404 if the case or document is not visible to the doctor, or the file has not reached the server yet.",
+        "operationId": "document",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "documentID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseDocumentDownloadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/cxr/{imageID}/annotations": {
+      "get": {
+        "tags": [
+          "Clinical Assessment X-ray Annotations"
+        ],
+        "summary": "The newest submitted version",
+        "description": "versionNo null and no markings when no assessment has submitted markings on the image yet. 404 for a case or image the doctor cannot see.",
+        "operationId": "latest",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "imageID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAnnotationVersionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/cxr/{imageID}/annotations/versions": {
+      "get": {
+        "tags": [
+          "Clinical Assessment X-ray Annotations"
+        ],
+        "summary": "Version history",
+        "description": "Every submitted version of the image, newest first: number, assessment, visit, doctor, time, note and number of markings. 404 for a case or image the doctor cannot see.",
+        "operationId": "versions",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "imageID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAnnotationVersionSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/cxr/{imageID}/annotations/versions/{versionNo}": {
+      "get": {
+        "tags": [
+          "Clinical Assessment X-ray Annotations"
+        ],
+        "summary": "One version with its markings",
+        "description": "404 when the version does not exist, or for a case or image the doctor cannot see.",
+        "operationId": "version",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "imageID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "versionNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAnnotationVersionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/beneficiary": {
+      "get": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Everything about the beneficiary of a case",
+        "description": "Profile and the list of visits, then the screenings, general examinations, vitals, body measurements, OPD visits, device orders with results, TB suspected and confirmed records of one visit: visitCode, else the newest TB screening's visit. View only. 404 if the case is not in the doctor's camps or the visit has no records of this beneficiary.",
+        "operationId": "beneficiary",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "visitCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBeneficiaryDetailsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/case/{caseID}/assessments": {
+      "get": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Assessments of a case",
+        "description": "The draft first (draft = true), if one is saved, then the submitted assessments (Previous Visits), newest first. With visitCode, only the assessments of that camp visit.",
+        "operationId": "previousAssessments",
+        "parameters": [
+          {
+            "name": "caseID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "visitCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAssessmentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clinicalAssessment/camps": {
+      "get": {
+        "tags": [
+          "Clinical Assessment"
+        ],
+        "summary": "Camps linked to the logged-in doctor",
+        "description": "For the camp filter. 403 if the caller is not an active Clinical Specialist.",
+        "operationId": "camps",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListCampResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CaseListRequest": {
+        "required": [
+          "tab"
+        ],
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "COMPLETED"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INITIAL",
+              "RE_REVIEW"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "DATE_LISTED_OLDEST",
+              "DATE_LISTED_NEWEST",
+              "NAME_AZ"
+            ]
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "aiInvalidCxr": {
+            "type": "boolean"
+          },
+          "search": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "page": {
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseCaseListResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CaseListResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BeneficiaryCard": {
+        "type": "object",
+        "properties": {
+          "benRegID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "beneficiaryID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nikshayID": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "age": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "relativeName": {
+            "type": "string"
+          },
+          "relation": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "village": {
+            "type": "string"
+          },
+          "areaType": {
+            "type": "string"
+          }
+        }
+      },
+      "CampResponse": {
+        "type": "object",
+        "properties": {
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vanName": {
+            "type": "string"
+          }
+        }
+      },
+      "CaseCard": {
+        "type": "object",
+        "properties": {
+          "caseID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_INITIAL",
+              "PENDING_RE_REVIEW",
+              "IN_REVIEW",
+              "COMPLETED",
+              "WITHDRAWN"
+            ]
+          },
+          "dateListed": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "daysWaiting": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "camp": {
+            "$ref": "#/components/schemas/CampResponse"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ABNORMAL_CXR",
+                "NO_CXR_HIGH_RISK",
+                "CHILD",
+                "AI_INVALID_CXR"
+              ]
+            }
+          },
+          "newEvidence": {
+            "type": "boolean"
+          },
+          "openRetests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "XRAY",
+                "NAAT"
+              ]
+            }
+          },
+          "inReview": {
+            "$ref": "#/components/schemas/InReviewInfo"
+          },
+          "beneficiary": {
+            "$ref": "#/components/schemas/BeneficiaryCard"
+          },
+          "indicators": {
+            "$ref": "#/components/schemas/Indicators"
+          },
+          "pregnant": {
+            "type": "boolean"
+          },
+          "xrayRetestAllowed": {
+            "type": "boolean"
+          },
+          "noXrayRetestReason": {
+            "type": "string",
+            "enum": [
+              "PREGNANT",
+              "CHILD"
+            ]
+          }
+        }
+      },
+      "CaseListResponse": {
+        "type": "object",
+        "properties": {
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseCard"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "InReviewInfo": {
+        "type": "object",
+        "properties": {
+          "inReview": {
+            "type": "boolean"
+          },
+          "byDoctor": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "lockedUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Indicators": {
+        "type": "object",
+        "properties": {
+          "symptoms": {
+            "type": "string",
+            "enum": [
+              "SYMPTOMATIC",
+              "ASYMPTOMATIC"
+            ]
+          },
+          "xray": {
+            "type": "string",
+            "enum": [
+              "ABNORMAL",
+              "NORMAL",
+              "INVALID",
+              "NOT_DONE",
+              "PENDING"
+            ]
+          },
+          "naat": {
+            "type": "string",
+            "enum": [
+              "POSITIVE",
+              "NEGATIVE",
+              "NOT_DONE",
+              "PENDING"
+            ]
+          }
+        }
+      },
+      "DashboardRequest": {
+        "required": [
+          "fromDate",
+          "toDate"
+        ],
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "villageID": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdviceIndicator": {
+        "type": "object",
+        "properties": {
+          "advice": {
+            "type": "string",
+            "enum": [
+              "NAAT",
+              "REPEAT_CXR",
+              "REFER_HIGHER_CENTRE",
+              "OTHER_INVESTIGATIONS"
+            ]
+          },
+          "cases": {
+            "$ref": "#/components/schemas/Indicator"
+          }
+        }
+      },
+      "ApiResponseDashboardResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DashboardResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Breakdown": {
+        "type": "object",
+        "properties": {
+          "male": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "female": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "transgender": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "sexUnknown": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "children": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "adults": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "elderly": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "ageUnknown": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "pregnant": {
+            "$ref": "#/components/schemas/Count"
+          }
+        }
+      },
+      "Count": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CxrReviewIndicator": {
+        "type": "object",
+        "properties": {
+          "imagesAvailable": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reviewed": {
+            "$ref": "#/components/schemas/Count"
+          }
+        }
+      },
+      "DashboardResponse": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "villageID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "referred": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "assessed": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "pendingInitial": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "pendingReReview": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutcomeIndicator"
+            }
+          },
+          "cxrImagesReviewed": {
+            "$ref": "#/components/schemas/CxrReviewIndicator"
+          },
+          "anyAdvice": {
+            "$ref": "#/components/schemas/Indicator"
+          },
+          "advice": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdviceIndicator"
+            }
+          }
+        }
+      },
+      "Indicator": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "$ref": "#/components/schemas/Count"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/Breakdown"
+          }
+        }
+      },
+      "OutcomeIndicator": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "SUGGESTIVE_OF_TB",
+              "NOT_SUGGESTIVE_OF_TB",
+              "INCONCLUSIVE"
+            ]
+          },
+          "cases": {
+            "$ref": "#/components/schemas/Indicator"
+          }
+        }
+      },
+      "AnnotationVersionResponse": {
+        "type": "object",
+        "properties": {
+          "caseID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "imageID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastSavedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "savedBy": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "dicom": {
+            "$ref": "#/components/schemas/DicomReference"
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnotationView"
+            }
+          }
+        }
+      },
+      "AnnotationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "authorUserID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "author": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        }
+      },
+      "ApiResponseCaseDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CaseDetailsResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AssessmentView": {
+        "type": "object",
+        "properties": {
+          "assessmentID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "doctorUserID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "specialistType": {
+            "type": "string"
+          },
+          "cxrAvailable": {
+            "type": "boolean"
+          },
+          "cxrQualityAdequate": {
+            "type": "boolean"
+          },
+          "xrayExternalOrderID": {
+            "type": "string"
+          },
+          "cxrInterpretation": {
+            "type": "string"
+          },
+          "clinicalNotes": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "SUGGESTIVE_OF_TB",
+              "NOT_SUGGESTIVE_OF_TB",
+              "INCONCLUSIVE"
+            ]
+          },
+          "adviceNaat": {
+            "type": "boolean"
+          },
+          "adviceRepeatCxr": {
+            "type": "boolean"
+          },
+          "adviceReferHigherCentre": {
+            "type": "boolean"
+          },
+          "adviceOtherInvestigations": {
+            "type": "boolean"
+          },
+          "otherInvestigationDetails": {
+            "type": "string"
+          },
+          "remarks": {
+            "type": "string"
+          },
+          "resultingStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING_INITIAL",
+              "PENDING_RE_REVIEW",
+              "IN_REVIEW",
+              "COMPLETED",
+              "WITHDRAWN"
+            ]
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSavedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cxrAnnotations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnotationVersionResponse"
+            }
+          },
+          "pregnant": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ABNORMAL_CXR",
+                "NO_CXR_HIGH_RISK",
+                "CHILD",
+                "AI_INVALID_CXR"
+              ]
+            }
+          }
+        }
+      },
+      "CaseDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CaseCard"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/AssessmentView"
+          },
+          "draftEditable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DicomReference": {
+        "type": "object",
+        "properties": {
+          "studyInstanceUID": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sopInstanceUID": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "JsonNode": {
+        "type": "object"
+      },
+      "AnnotationItem": {
+        "required": [
+          "id",
+          "shape",
+          "tool"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "tool": {
+            "maxLength": 50,
+            "minLength": 0,
+            "type": "string"
+          },
+          "comment": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        }
+      },
+      "AssessmentRequest": {
+        "required": [
+          "visitCode"
+        ],
+        "type": "object",
+        "properties": {
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assessmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "cxrQualityAdequate": {
+            "type": "boolean"
+          },
+          "xrayExternalOrderID": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "cxrInterpretation": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "clinicalNotes": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "SUGGESTIVE_OF_TB",
+              "NOT_SUGGESTIVE_OF_TB",
+              "INCONCLUSIVE"
+            ]
+          },
+          "advice": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NAAT",
+                "REPEAT_CXR",
+                "REFER_HIGHER_CENTRE",
+                "OTHER_INVESTIGATIONS"
+              ]
+            }
+          },
+          "otherInvestigationDetails": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "remarks": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "cxrAnnotations": {
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CxrAnnotationRequest"
+            }
+          }
+        }
+      },
+      "CxrAnnotationRequest": {
+        "required": [
+          "annotations",
+          "imageID"
+        ],
+        "type": "object",
+        "properties": {
+          "imageID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dicom": {
+            "$ref": "#/components/schemas/DicomReference"
+          },
+          "note": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "annotations": {
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnotationItem"
+            }
+          }
+        }
+      },
+      "ApiResponseSubmitResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SubmitResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SubmitResponse": {
+        "type": "object",
+        "properties": {
+          "caseID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assessmentID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "xrayExternalOrderID": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_INITIAL",
+              "PENDING_RE_REVIEW",
+              "IN_REVIEW",
+              "COMPLETED",
+              "WITHDRAWN"
+            ]
+          },
+          "retestRequests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "XRAY",
+                "NAAT"
+              ]
+            }
+          }
+        }
+      },
+      "VersionResponse": {
+        "type": "object",
+        "properties": {
+          "buildTimestamp": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "commitHash": {
+            "type": "string"
+          }
+        }
+      },
+      "ComponentHealth": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "responseTimeMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "components": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ComponentHealth"
+            }
+          }
+        }
+      },
+      "ApiResponseListVillageResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VillageResponse"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VillageResponse": {
+        "type": "object",
+        "properties": {
+          "villageID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "villageName": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseCaseCountsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CaseCountsResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CaseCountsResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingInitial": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingReReview": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reReviewWithNewEvidence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inReview": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseDocumentDownloadResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DocumentDownloadResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DocumentDownloadResponse": {
+        "type": "object",
+        "properties": {
+          "documentID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "downloadUrl": {
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ApiResponseAnnotationVersionResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AnnotationVersionResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AnnotationVersionSummary": {
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "assessmentID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "caseID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "savedBy": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          },
+          "annotationCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ApiResponseListAnnotationVersionSummary": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnotationVersionSummary"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AddressDetails": {
+        "type": "object",
+        "properties": {
+          "addressLine1": {
+            "type": "string"
+          },
+          "addressLine2": {
+            "type": "string"
+          },
+          "addressLine3": {
+            "type": "string"
+          },
+          "village": {
+            "type": "string"
+          },
+          "subDistrict": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "pinCode": {
+            "type": "string"
+          }
+        }
+      },
+      "AnthropometryDetails": {
+        "type": "object",
+        "properties": {
+          "anthropometryID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordedOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "benVisitID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "heightCm": {
+            "type": "number",
+            "format": "double"
+          },
+          "bmi": {
+            "type": "number",
+            "format": "double"
+          },
+          "headCircumferenceCm": {
+            "type": "number",
+            "format": "double"
+          },
+          "midUpperArmCircumferenceCm": {
+            "type": "number",
+            "format": "double"
+          },
+          "waistCircumferenceCm": {
+            "type": "number",
+            "format": "double"
+          },
+          "hipCircumferenceCm": {
+            "type": "number",
+            "format": "double"
+          },
+          "waistHipRatio": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ApiResponseBeneficiaryDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BeneficiaryDetailsResponse"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BeneficiaryDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "caseID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "draftEditable": {
+            "type": "boolean"
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitSummary"
+            }
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileDetails"
+          },
+          "screenings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreeningDetails"
+            }
+          },
+          "generalExaminations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralExaminationDetails"
+            }
+          },
+          "vitals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VitalsDetails"
+            }
+          },
+          "anthropometry": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnthropometryDetails"
+            }
+          },
+          "opdVisits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpdVisitDetails"
+            }
+          },
+          "opdNotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpdNoteDetails"
+            }
+          },
+          "deviceOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceOrderDetails"
+            }
+          },
+          "tbSuspected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TbSuspectedDetails"
+            }
+          },
+          "tbConfirmed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TbConfirmedDetails"
+            }
+          }
+        }
+      },
+      "ChiefComplaintDetails": {
+        "type": "object",
+        "properties": {
+          "complaint": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitOfDuration": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceOrderDetails": {
+        "type": "object",
+        "properties": {
+          "orderID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "externalOrderID": {
+            "type": "string"
+          },
+          "orderType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "orderedOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reasonToClose": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceResultDetails"
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentDetails"
+            }
+          }
+        }
+      },
+      "DeviceResultDetails": {
+        "type": "object",
+        "properties": {
+          "resultType": {
+            "type": "string"
+          },
+          "resultSummary": {
+            "type": "string"
+          },
+          "xrayState": {
+            "type": "string",
+            "enum": [
+              "ABNORMAL",
+              "NORMAL",
+              "INVALID",
+              "NOT_DONE",
+              "PENDING"
+            ]
+          },
+          "naatState": {
+            "type": "string",
+            "enum": [
+              "POSITIVE",
+              "NEGATIVE",
+              "NOT_DONE",
+              "PENDING"
+            ]
+          },
+          "providerStatus": {
+            "type": "string"
+          },
+          "tbPresence": {
+            "type": "boolean"
+          },
+          "tbConfidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "drugResistancePresence": {
+            "type": "boolean"
+          },
+          "receivedOn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DocumentDetails": {
+        "type": "object",
+        "properties": {
+          "documentID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "documentType": {
+            "type": "string"
+          },
+          "assetType": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GeneralExaminationDetails": {
+        "type": "object",
+        "properties": {
+          "examinationID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "examinedOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pulseRate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "systolicBp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diastolicBp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "randomBloodSugar": {
+            "type": "number",
+            "format": "double"
+          },
+          "pallor": {
+            "type": "string"
+          },
+          "icterus": {
+            "type": "string"
+          },
+          "lymphadenopathy": {
+            "type": "string"
+          },
+          "oedema": {
+            "type": "string"
+          },
+          "cyanosis": {
+            "type": "string"
+          },
+          "clubbing": {
+            "type": "string"
+          },
+          "keyPopulationRiskFactors": {
+            "type": "string"
+          },
+          "hivStatus": {
+            "type": "string"
+          },
+          "referralToHwcNeeded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OpdNoteDetails": {
+        "type": "object",
+        "properties": {
+          "opdID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordedOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "chiefComplaint": {
+            "type": "string"
+          },
+          "medication": {
+            "type": "string"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "OpdVisitDetails": {
+        "type": "object",
+        "properties": {
+          "benVisitID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visitNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitReason": {
+            "type": "string"
+          },
+          "visitCategory": {
+            "type": "string"
+          },
+          "chiefComplaints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiefComplaintDetails"
+            }
+          },
+          "drugs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescribedDrugDetails"
+            }
+          },
+          "prescriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionDetails"
+            }
+          }
+        }
+      },
+      "PrescribedDrugDetails": {
+        "type": "object",
+        "properties": {
+          "drugName": {
+            "type": "string"
+          },
+          "brandName": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "string"
+          },
+          "dose": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "durationUnit": {
+            "type": "string"
+          },
+          "relationToFood": {
+            "type": "string"
+          },
+          "specialInstruction": {
+            "type": "string"
+          },
+          "quantityPrescribed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PrescriptionDetails": {
+        "type": "object",
+        "properties": {
+          "diagnosisProvided": {
+            "type": "string"
+          },
+          "instruction": {
+            "type": "string"
+          },
+          "confirmatoryDiagnosis": {
+            "type": "string"
+          },
+          "externalInvestigation": {
+            "type": "string"
+          },
+          "remarks": {
+            "type": "string"
+          },
+          "referredToInstitute": {
+            "type": "string"
+          },
+          "counsellingProvided": {
+            "type": "string"
+          }
+        }
+      },
+      "ProfileDetails": {
+        "type": "object",
+        "properties": {
+          "benRegID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "beneficiaryID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nikshayID": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "middleName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "age": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maritalStatus": {
+            "type": "string"
+          },
+          "fatherName": {
+            "type": "string"
+          },
+          "motherName": {
+            "type": "string"
+          },
+          "spouseName": {
+            "type": "string"
+          },
+          "headOfFamilyRelation": {
+            "type": "string"
+          },
+          "education": {
+            "type": "string"
+          },
+          "occupation": {
+            "type": "string"
+          },
+          "religion": {
+            "type": "string"
+          },
+          "community": {
+            "type": "string"
+          },
+          "residentialArea": {
+            "type": "string"
+          },
+          "preferredPhone": {
+            "type": "string"
+          },
+          "otherPhones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "email": {
+            "type": "string"
+          },
+          "currentAddress": {
+            "$ref": "#/components/schemas/AddressDetails"
+          },
+          "permanentAddress": {
+            "$ref": "#/components/schemas/AddressDetails"
+          },
+          "registeredOn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ScreeningDetails": {
+        "type": "object",
+        "properties": {
+          "screeningID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "symptomatic": {
+            "type": "string"
+          },
+          "coughMoreThan2Weeks": {
+            "type": "boolean"
+          },
+          "feverMoreThan2Weeks": {
+            "type": "boolean"
+          },
+          "bloodInSputum": {
+            "type": "boolean"
+          },
+          "weightLoss": {
+            "type": "boolean"
+          },
+          "nightSweats": {
+            "type": "boolean"
+          },
+          "riseOfFever": {
+            "type": "boolean"
+          },
+          "lossOfAppetite": {
+            "type": "boolean"
+          },
+          "chestPain": {
+            "type": "boolean"
+          },
+          "shortnessOfBreath": {
+            "type": "boolean"
+          },
+          "fatigue": {
+            "type": "boolean"
+          },
+          "failureToGainWeight": {
+            "type": "boolean"
+          },
+          "decreasedActivityOrPlayfulness": {
+            "type": "boolean"
+          },
+          "otherSymptoms": {
+            "type": "boolean"
+          },
+          "otherSymptomsDetails": {
+            "type": "string"
+          },
+          "historyOfTb": {
+            "type": "boolean"
+          },
+          "tbInLastFiveYears": {
+            "type": "boolean"
+          },
+          "takingAntiTbDrugs": {
+            "type": "boolean"
+          },
+          "familyMemberWithTb": {
+            "type": "boolean"
+          },
+          "contactWithTbPatient": {
+            "type": "boolean"
+          },
+          "tobaccoUser": {
+            "type": "boolean"
+          },
+          "diabetic": {
+            "type": "boolean"
+          },
+          "keyPopulationRiskFactors": {
+            "type": "string"
+          },
+          "hivStatus": {
+            "type": "string"
+          },
+          "referredForChestXray": {
+            "type": "boolean"
+          },
+          "referredForSputumCollection": {
+            "type": "boolean"
+          },
+          "sputumSampleSubmittedAt": {
+            "type": "string"
+          },
+          "recommendedForTruenat": {
+            "type": "boolean"
+          },
+          "recommendedForLiquidCulture": {
+            "type": "boolean"
+          },
+          "testDenialReasons": {
+            "type": "string"
+          }
+        }
+      },
+      "TbConfirmedDetails": {
+        "type": "object",
+        "properties": {
+          "confirmedID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "regimenType": {
+            "type": "string"
+          },
+          "treatmentStartDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "expectedTreatmentCompletionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "followUpDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "monthlyFollowUpDone": {
+            "type": "string"
+          },
+          "adherenceToMedicines": {
+            "type": "string"
+          },
+          "anyDiscomfort": {
+            "type": "boolean"
+          },
+          "treatmentCompleted": {
+            "type": "boolean"
+          },
+          "actualTreatmentCompletionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "treatmentOutcome": {
+            "type": "string"
+          },
+          "reasonForNotCompleting": {
+            "type": "string"
+          },
+          "dateOfDeath": {
+            "type": "string",
+            "format": "date"
+          },
+          "placeOfDeath": {
+            "type": "string"
+          },
+          "reasonForDeath": {
+            "type": "string"
+          },
+          "remarks": {
+            "type": "string"
+          },
+          "recordedOn": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TbSuspectedDetails": {
+        "type": "object",
+        "properties": {
+          "suspectedID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visitLabel": {
+            "type": "string"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reasonForSuspicion": {
+            "type": "string"
+          },
+          "typeOfTbCase": {
+            "type": "string"
+          },
+          "referred": {
+            "type": "boolean"
+          },
+          "sputumCollected": {
+            "type": "boolean"
+          },
+          "sputumSubmitted": {
+            "type": "string"
+          },
+          "sputumTestResult": {
+            "type": "string"
+          },
+          "reasonForRefusalSputum": {
+            "type": "string"
+          },
+          "chestXrayDone": {
+            "type": "boolean"
+          },
+          "chestXrayResult": {
+            "type": "string"
+          },
+          "reasonForRefusalXray": {
+            "type": "string"
+          },
+          "reasonForRefusalMtb": {
+            "type": "string"
+          },
+          "mdrRifResult": {
+            "type": "string"
+          },
+          "reasonForRefusalMdrRif": {
+            "type": "string"
+          },
+          "tbConfirmed": {
+            "type": "boolean"
+          },
+          "drtbConfirmed": {
+            "type": "boolean"
+          },
+          "referralFacility": {
+            "type": "string"
+          },
+          "nikshayID": {
+            "type": "string"
+          },
+          "followUps": {
+            "type": "string"
+          }
+        }
+      },
+      "VisitSummary": {
+        "type": "object",
+        "properties": {
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vanID": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VitalsDetails": {
+        "type": "object",
+        "properties": {
+          "vitalsID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordedOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "benVisitID": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "visitCode": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "temperature": {
+            "type": "number",
+            "format": "double"
+          },
+          "pulseRate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "respiratoryRate": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "systolicBp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "diastolicBp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageSystolicBp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageDiastolicBp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bloodPressureStatus": {
+            "type": "string"
+          },
+          "bloodGlucoseFasting": {
+            "type": "number",
+            "format": "double"
+          },
+          "bloodGlucoseRandom": {
+            "type": "number",
+            "format": "double"
+          },
+          "bloodGlucose2hrPp": {
+            "type": "number",
+            "format": "double"
+          },
+          "diabeticStatus": {
+            "type": "string"
+          },
+          "spo2": {
+            "type": "string"
+          },
+          "hemoglobin": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ApiResponseListAssessmentView": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentView"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiResponseListCampResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampResponse"
+            }
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
