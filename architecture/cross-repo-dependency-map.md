@@ -19,6 +19,7 @@ The port numbers below follow the canonical AMRIT repository table in the upstre
 | ECD-UI | 4209 | ECD-API | 8084 | Common-API (8083) |
 | Helpline1097-UI | 4210 | Helpline1097-API | 8090 | Common-API (8083) |
 | Helpline104-UI | 4211 | Helpline104-API | 8091 | Common-API (8083) |
+| TBMJA-Clinician-UI | 4200 | TBMJA-API | 8098 | Common-API (8083) |
 
 ## Shared components and services
 

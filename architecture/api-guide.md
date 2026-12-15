@@ -17,6 +17,7 @@ Welcome to the AMRIT API Guide. This page provides an overview of the various AP
 * [Mobile Medical Unit API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=mmu-api)
 * [Scheduler API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=scheduler-api)
 * [TM API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=tm-api)
+* [TBMJA API](https://psmri.github.io/AMRIT-Docs/swagger/?spec=tbmja-api): TB Mukt Jan Abhiyan (TBMJA) Clinical Specialist module
 
 **How to Use the APIs**
 
