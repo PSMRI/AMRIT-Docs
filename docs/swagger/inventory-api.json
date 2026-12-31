@@ -3148,6 +3148,45 @@
         }
       }
     },
+    "/crmReportController/getLowStockReport": {
+      "post": {
+        "tags": [
+          "crm-report-controller"
+        ],
+        "operationId": "getLowStockReport",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/crmReportController/getInwardStockReport": {
       "post": {
         "tags": [
@@ -5463,11 +5502,11 @@
           "outputMapper": {
             "$ref": "#/components/schemas/OutputMapper"
           },
-          "sadraftItemMapID": {
+          "saitemMapID": {
             "type": "integer",
             "format": "int64"
           },
-          "saitemMapID": {
+          "sadraftItemMapID": {
             "type": "integer",
             "format": "int64"
           }
